@@ -1,0 +1,10 @@
+/* Ensure the app fills the viewport; percentage heights inside the canvas column resolve correctly */
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+#root {
+  min-height: 100%;
+}

@@ -1,0 +1,246 @@
+
+ RUN  v2.1.9 /Users/ivansardonmedina/Code/Outlier/RC8/app/tests
+
+ ✓ suites/pricing.test.ts > pricing exports and calculateTotalUsd > req-10: BASE_PRICE_USD is 129.99
+ ✓ suites/pricing.test.ts > pricing exports and calculateTotalUsd > req-11: SURCHARGE_USD exact map
+ ✓ suites/pricing.test.ts > pricing exports and calculateTotalUsd > req-12: surcharges apply only to visible pattern, image, text; color adds 0
+ ✓ suites/pricing.test.ts > pricing exports and calculateTotalUsd > req-13: only base price when no visible surcharge layers
+ ✓ suites/types.contract.test.ts > CustomizationLayer discriminated union (req-14) > accepts color, pattern, image, text shapes with required fields
+ ✓ suites/types.contract.test.ts > OrderPayload (req-15) > has layers, totalUsd, currency USD
+ ✓ suites/contract.config.test.ts > contract: tsconfig strict > req-01: compilerOptions.strict is true
+ ✓ suites/contract.config.test.ts > contract: package.json dependencies > req-02: dependencies contains exactly the eight runtime packages
+ ✓ suites/contract.config.test.ts > contract: package.json dependencies > req-03: react and react-dom resolve to React 18-compatible semver range
+ ✓ suites/contract.config.test.ts > contract: package.json devDependencies > req-04: devDependencies contains exactly the six toolchain packages
+ ✓ suites/contract.config.test.ts > contract: package.json devDependencies > req-05: vite range resolves to major 5
+ ✓ suites/contract.config.test.ts > contract: package.json devDependencies > req-06: typescript range resolves to major 5
+ ✓ suites/contract.config.test.ts > contract: index.html > req-07: contains root div
+ ✓ suites/contract.config.test.ts > contract: index.html > req-08: contains Vite main script
+ ✓ suites/contract.config.test.ts > contract: index.html > req-09: contains Inter @font-face with local woff2
+ ✓ suites/contract.config.test.ts > contract: public fixtures > req-98: pattern PNGs and Inter WOFF2 exist as non-empty files
+stderr | suites/scene.and.canvas.test.tsx
+WARNING: Multiple instances of Three.js being imported.
+
+stderr | suites/network.sentinel.test.ts > network sentinels during App mount > req-96 req-97: no fetch, XHR, WebSocket, EventSource, sendBeacon, RTCPeerConnection during lifecycle
+WARNING: Multiple instances of Three.js being imported.
+
+stderr | suites/ui.panels.and.summary.test.tsx
+WARNING: Multiple instances of Three.js being imported.
+
+ ✓ suites/scene.and.canvas.test.tsx > ConfiguratorCanvas > req-52: wrapper exposes Product 3D view aria-label
+ ✓ suites/scene.and.canvas.test.tsx > ConfiguratorCanvas > req-49: Canvas receives gl with preserveDrawingBuffer true
+ × suites/scene.and.canvas.test.tsx > ConfiguratorCanvas > req-50 req-51: first Canvas child is ProductScene; second is insideCanvas slot
+   → expected 1 to be greater than or equal to 2
+ × suites/scene.and.canvas.test.tsx > ProductScene structure > req-58 req-59 req-60 req-61 req-62 req-63 req-64 req-65: Bounds, three named meshes, box 1x1x1, materials, lights, OrbitControls
+   → expected false to be true // Object.is equality
+ × suites/scene.and.canvas.test.tsx > ProductScene structure > req-73 req-74 req-75 req-76: text layer produces Decal child with placement props
+   → expected undefined to be truthy
+ ✓ suites/scene.and.canvas.test.tsx > ShareButton > req-56 req-57: button Share image triggers downloadConfiguratorPng 379ms
+ ✓ suites/scene.and.canvas.test.tsx > App canvas context menu (req-66) > suppresses context menu on WebGL canvas for orbit
+ ✓ suites/screenshot.test.ts > downloadConfiguratorPng > req-18 req-19 req-20 req-21: render, toDataURL png, download filename, preserveDrawingBuffer untouched
+ ✓ suites/network.sentinel.test.ts > network sentinels during App mount > req-96 req-97: no fetch, XHR, WebSocket, EventSource, sendBeacon, RTCPeerConnection during lifecycle 1686ms
+ ✓ suites/ui.panels.and.summary.test.tsx > StudioLayout composition (req-46 req-47) > renders canvas region, layer controls, and order summary affordances 449ms
+ ✓ suites/ui.panels.and.summary.test.tsx > LayerPanel (req-78–req-86) > req-81: exposes add controls with mandated labels
+ ✓ suites/ui.panels.and.summary.test.tsx > LayerPanel (req-78–req-86) > req-82: Add image uses hidden file input with png and jpeg accept
+ ✓ suites/exports.import.test.ts > exports: expected interface modules resolve > req-99: import src/config/pricing.ts
+ ✓ suites/exports.import.test.ts > exports: expected interface modules resolve > req-99: import src/types/configurator.ts
+ ✓ suites/exports.import.test.ts > exports: expected interface modules resolve > req-99: import src/lib/checkout.ts
+ ✓ suites/exports.import.test.ts > exports: expected interface modules resolve > req-99: import src/lib/screenshot.ts
+ ✓ suites/ui.panels.and.summary.test.tsx > LayerPanel (req-78–req-86) > req-78 req-79: rows show label, visibility toggle, delete after adding a color layer
+ ✓ suites/ui.panels.and.summary.test.tsx > LayerPanel (req-78–req-86) > req-83 req-84: pattern row exposes select with p1–p3
+ ✓ suites/checkout.test.ts > submitOrder > req-16: resolves after ~250ms with fixed orderId and payload totalUsd
+ ✓ suites/ui.panels.and.summary.test.tsx > LayerPanel (req-78–req-86) > req-85 req-86: image row shows sourceFileName; text row exposes textarea and numeric/range inputs
+ × suites/ui.panels.and.summary.test.tsx > pricing display (req-87) > shows USD currency with two fraction digits
+   → expected 'Includes base $129.99' to match /^\$1[0-9]{2}\.\d{2}$/
+ ✓ suites/ui.panels.and.summary.test.tsx > OrderSummaryPanel (req-88–req-95) > req-88: submitOrder payload lists fewer layers after hiding one
+ ✓ suites/checkout.test.ts > submitOrder > req-17: does not call fetch while resolving
+ ✓ suites/exports.import.test.ts > exports: expected interface modules resolve > req-99: import src/context/ConfiguratorContext.tsx
+stderr | suites/exports.import.test.ts > exports: expected interface modules resolve > req-99: import src/components/ProductScene.tsx
+WARNING: Multiple instances of Three.js being imported.
+
+ ✓ suites/exports.import.test.ts > exports: expected interface modules resolve > req-99: import src/components/ProductScene.tsx 579ms
+ ✓ suites/exports.import.test.ts > exports: expected interface modules resolve > req-99: import src/components/ConfiguratorCanvas.tsx
+ ✓ suites/exports.import.test.ts > exports: expected interface modules resolve > req-99: import src/components/LayerPanel.tsx
+ ✓ suites/exports.import.test.ts > exports: expected interface modules resolve > req-99: import src/components/OrderSummaryPanel.tsx
+ ✓ suites/exports.import.test.ts > exports: expected interface modules resolve > req-99: import src/components/ShareButton.tsx
+ ✓ suites/exports.import.test.ts > exports: expected interface modules resolve > req-99: import src/components/ConfiguratorCanvasOverlay.tsx
+ ✓ suites/exports.import.test.ts > exports: expected interface modules resolve > req-99: import src/components/StudioLayout.tsx
+ ✓ suites/exports.import.test.ts > exports: expected interface modules resolve > req-99: import src/App.tsx
+ ✓ suites/contract.main.test.ts > contract: src/main.tsx bootstrap > req-45: createRoot on #root and StrictMode around App
+ ✓ suites/ui.panels.and.summary.test.tsx > OrderSummaryPanel (req-88–req-95) > req-88 req-89 req-90–req-93: visible rows, thumbnails, place order 358ms
+ × suites/ui.panels.and.summary.test.tsx > Share integration (req-53–req-55 req-57) > clicking Share image invokes downloadConfiguratorPng with renderer state
+   → Unable to find an accessible element with the role "button" and name "Share image"
+
+Here are the accessible roles:
+
+  heading:
+
+  Name "Layers":
+  [36m<h2 />[39m
+
+  Name "Order summary":
+  [36m<h2 />[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33maria-live[39m=[32m"polite"[39m
+    [33mclass[39m=[32m"total-price"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "Add color":
+  [36m<button[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Add pattern":
+  [36m<button[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Add image":
+  [36m<button[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Add text":
+  [36m<button[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Place order":
+  [36m<button[39m
+    [33mclass[39m=[32m"place-order"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  status:
+
+  Name "":
+  [36m<div[39m
+    [33maria-atomic[39m=[32m"true"[39m
+    [33maria-live[39m=[32m"assertive"[39m
+    [33mid[39m=[32m"DndLiveRegion-9"[39m
+    [33mrole[39m=[32m"status"[39m
+    [33mstyle[39m=[32m"position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip-path: inset(100%); white-space: nowrap;"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"studio-root"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"col-layers"[39m
+      [36m>[39m
+        [36m<h2>[39m
+          [0mLayers[0m
+        [36m</h2>[39m
+        [36m<p[39m
+          [33maria-live[39m=[32m"polite"[39m
+          [33mclass[39m=[32m"total-price"[39m
+        [36m>[39m
+          [0m$129.99[0m
+        [36m</p>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"add-bar"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mAdd color[0m
+          [36m</button>[39m
+          [36m<button[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mAdd pattern[0m
+          [36m</button>[39m
+          [36m<button[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mAdd image[0m
+          [36m</button>[39m
+          [36m<input[39m
+            [33maccept[39m=[32m"image/png,image/jpeg"[39m
+            [33mclass[39m=[32m"file-hidden"[39m
+            [33mid[39m=[32m":ri:"[39m
+            [33mtabindex[39m=[32m"-1"[39m
+            [33mtype[39m=[32m"file"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mAdd text[0m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mid[39m=[32m"DndDescribedBy-9"[39m
+          [33mstyle[39m=[32m"display: none;"[39m
+        [36m>[39m
+          [0m
+    To pick up a draggable item, press the space bar.
+    While dragging, use the arrow keys to move the item.
+    Press space again to drop the item in its new position, or press escape to cancel.
+  [0m
+        [36m</div>[39m
+        [36m<div[39m
+          [33maria-atomic[39m=[32m"true"[39m
+          [33maria-live[39m=[32m"assertive"[39m
+          [33mid[39m=[32m"DndLiveRegion-9"[39m
+          [33mrole[39m=[32m"status"[39m
+          [33mstyle[39m=[32m"position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip-path: inset(100%); white-space: nowrap;"[39m
+        [36m/>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"col-canvas"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mid[39m=[32m"configurator-share-anchor"[39m
+          [33mstyle[39m=[32m"display: flex; justify-content: flex-end; margin-bottom: 8px;"[39m
+        [36m/>[39m
+        [36m<div[39m
+          [33maria-label[39m=[32m"Product 3D view"[39m
+          [33mstyle[39m=[32m"min-height: 520px; width: 100%; flex: 1 1 0%;"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mstyle[39m=[32m"position: relative; width: 100%; height: 100%; overflow: hidden; pointer-events: auto; display: block;"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mstyle[39m=[32m"width: 100%; height: 100%;"[39m
+            [36m>[39m
+              [36m<canvas[39m
+                [33mstyle[39m=[32m"display: block;"[39m
+              [36m/>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"col-summary"[39m
+      [36m>[39m
+        [36m<h2>[39m
+          [0mOrder summary[0m
+        [36m</h2>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"place-order"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [0mPlace order[0m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+stderr | suites/app.shell.test.tsx > App > req-44: full app mounts and layer interactions work (ConfiguratorProvider present via App)
+WARNING: Multiple instances of Three.js being imported.
+
+ ✓ suites/app.shell.test.tsx > App > req-44: full app mounts and layer interactions work (ConfiguratorProvider present via App) 491ms
+ ✓ suites/project.build.test.ts > project bootstrap (req-100) > npm install and vite build complete without error 6482ms

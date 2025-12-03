@@ -1,0 +1,280 @@
+{
+  "tests": [
+    {
+      "name": "app.shell.test.tsx::import-or-collect-error::1",
+      "status": "FAILED"
+    },
+    {
+      "name": "checkout.test.ts::import-or-collect-error::1",
+      "status": "FAILED"
+    },
+    {
+      "name": "checkout.test.ts::import-or-collect-error::2",
+      "status": "FAILED"
+    },
+    {
+      "name": "configurator.context.test.tsx::import-or-collect-error::1",
+      "status": "FAILED"
+    },
+    {
+      "name": "configurator.context.test.tsx::import-or-collect-error::2",
+      "status": "FAILED"
+    },
+    {
+      "name": "configurator.context.test.tsx::import-or-collect-error::3",
+      "status": "FAILED"
+    },
+    {
+      "name": "configurator.context.test.tsx::import-or-collect-error::4",
+      "status": "FAILED"
+    },
+    {
+      "name": "configurator.context.test.tsx::import-or-collect-error::5",
+      "status": "FAILED"
+    },
+    {
+      "name": "configurator.context.test.tsx::import-or-collect-error::6",
+      "status": "FAILED"
+    },
+    {
+      "name": "configurator.context.test.tsx::import-or-collect-error::7",
+      "status": "FAILED"
+    },
+    {
+      "name": "configurator.context.test.tsx::import-or-collect-error::8",
+      "status": "FAILED"
+    },
+    {
+      "name": "configurator.context.test.tsx::import-or-collect-error::9",
+      "status": "FAILED"
+    },
+    {
+      "name": "configurator.context.test.tsx::import-or-collect-error::10",
+      "status": "FAILED"
+    },
+    {
+      "name": "configurator.context.test.tsx::import-or-collect-error::11",
+      "status": "FAILED"
+    },
+    {
+      "name": "configurator.context.test.tsx::import-or-collect-error::12",
+      "status": "FAILED"
+    },
+    {
+      "name": "configurator.context.test.tsx::import-or-collect-error::13",
+      "status": "FAILED"
+    },
+    {
+      "name": "configurator.context.test.tsx::import-or-collect-error::14",
+      "status": "FAILED"
+    },
+    {
+      "name": "configurator.context.test.tsx::import-or-collect-error::15",
+      "status": "FAILED"
+    },
+    {
+      "name": "configurator.context.test.tsx::import-or-collect-error::16",
+      "status": "FAILED"
+    },
+    {
+      "name": "contract: tsconfig strict req-01: compilerOptions.strict is true",
+      "status": "FAILED"
+    },
+    {
+      "name": "contract: package.json dependencies req-02: dependencies contains exactly the eight runtime packages",
+      "status": "FAILED"
+    },
+    {
+      "name": "contract: package.json dependencies req-03: react and react-dom resolve to React 18-compatible semver range",
+      "status": "FAILED"
+    },
+    {
+      "name": "contract: package.json devDependencies req-04: devDependencies contains exactly the six toolchain packages",
+      "status": "FAILED"
+    },
+    {
+      "name": "contract: package.json devDependencies req-05: vite range resolves to major 5",
+      "status": "FAILED"
+    },
+    {
+      "name": "contract: package.json devDependencies req-06: typescript range resolves to major 5",
+      "status": "FAILED"
+    },
+    {
+      "name": "contract: index.html req-07: contains root div",
+      "status": "FAILED"
+    },
+    {
+      "name": "contract: index.html req-08: contains Vite main script",
+      "status": "FAILED"
+    },
+    {
+      "name": "contract: index.html req-09: contains Inter @font-face with local woff2",
+      "status": "FAILED"
+    },
+    {
+      "name": "contract: public fixtures req-98: pattern PNGs and Inter WOFF2 exist as non-empty files",
+      "status": "FAILED"
+    },
+    {
+      "name": "contract: src/main.tsx bootstrap req-45: createRoot on #root and StrictMode around App",
+      "status": "FAILED"
+    },
+    {
+      "name": "exports: expected interface modules resolve req-99: import src/config/pricing.ts",
+      "status": "FAILED"
+    },
+    {
+      "name": "exports: expected interface modules resolve req-99: import src/types/configurator.ts",
+      "status": "FAILED"
+    },
+    {
+      "name": "exports: expected interface modules resolve req-99: import src/lib/checkout.ts",
+      "status": "FAILED"
+    },
+    {
+      "name": "exports: expected interface modules resolve req-99: import src/lib/screenshot.ts",
+      "status": "FAILED"
+    },
+    {
+      "name": "exports: expected interface modules resolve req-99: import src/context/ConfiguratorContext.tsx",
+      "status": "FAILED"
+    },
+    {
+      "name": "exports: expected interface modules resolve req-99: import src/components/ProductScene.tsx",
+      "status": "FAILED"
+    },
+    {
+      "name": "exports: expected interface modules resolve req-99: import src/components/ConfiguratorCanvas.tsx",
+      "status": "FAILED"
+    },
+    {
+      "name": "exports: expected interface modules resolve req-99: import src/components/LayerPanel.tsx",
+      "status": "FAILED"
+    },
+    {
+      "name": "exports: expected interface modules resolve req-99: import src/components/OrderSummaryPanel.tsx",
+      "status": "FAILED"
+    },
+    {
+      "name": "exports: expected interface modules resolve req-99: import src/components/ShareButton.tsx",
+      "status": "FAILED"
+    },
+    {
+      "name": "exports: expected interface modules resolve req-99: import src/components/ConfiguratorCanvasOverlay.tsx",
+      "status": "FAILED"
+    },
+    {
+      "name": "exports: expected interface modules resolve req-99: import src/components/StudioLayout.tsx",
+      "status": "FAILED"
+    },
+    {
+      "name": "exports: expected interface modules resolve req-99: import src/App.tsx",
+      "status": "FAILED"
+    },
+    {
+      "name": "network.sentinel.test.ts::import-or-collect-error::1",
+      "status": "FAILED"
+    },
+    {
+      "name": "pricing.test.ts::import-or-collect-error::1",
+      "status": "FAILED"
+    },
+    {
+      "name": "pricing.test.ts::import-or-collect-error::2",
+      "status": "FAILED"
+    },
+    {
+      "name": "pricing.test.ts::import-or-collect-error::3",
+      "status": "FAILED"
+    },
+    {
+      "name": "pricing.test.ts::import-or-collect-error::4",
+      "status": "FAILED"
+    },
+    {
+      "name": "project bootstrap (req-100) npm install and vite build complete without error",
+      "status": "FAILED"
+    },
+    {
+      "name": "scene.and.canvas.test.tsx::import-or-collect-error::1",
+      "status": "FAILED"
+    },
+    {
+      "name": "scene.and.canvas.test.tsx::import-or-collect-error::2",
+      "status": "FAILED"
+    },
+    {
+      "name": "scene.and.canvas.test.tsx::import-or-collect-error::3",
+      "status": "FAILED"
+    },
+    {
+      "name": "scene.and.canvas.test.tsx::import-or-collect-error::4",
+      "status": "FAILED"
+    },
+    {
+      "name": "scene.and.canvas.test.tsx::import-or-collect-error::5",
+      "status": "FAILED"
+    },
+    {
+      "name": "scene.and.canvas.test.tsx::import-or-collect-error::6",
+      "status": "FAILED"
+    },
+    {
+      "name": "scene.and.canvas.test.tsx::import-or-collect-error::7",
+      "status": "FAILED"
+    },
+    {
+      "name": "screenshot.test.ts::import-or-collect-error::1",
+      "status": "FAILED"
+    },
+    {
+      "name": "types.contract.test.ts::import-or-collect-error::1",
+      "status": "FAILED"
+    },
+    {
+      "name": "types.contract.test.ts::import-or-collect-error::2",
+      "status": "FAILED"
+    },
+    {
+      "name": "ui.panels.and.summary.test.tsx::import-or-collect-error::1",
+      "status": "FAILED"
+    },
+    {
+      "name": "ui.panels.and.summary.test.tsx::import-or-collect-error::2",
+      "status": "FAILED"
+    },
+    {
+      "name": "ui.panels.and.summary.test.tsx::import-or-collect-error::3",
+      "status": "FAILED"
+    },
+    {
+      "name": "ui.panels.and.summary.test.tsx::import-or-collect-error::4",
+      "status": "FAILED"
+    },
+    {
+      "name": "ui.panels.and.summary.test.tsx::import-or-collect-error::5",
+      "status": "FAILED"
+    },
+    {
+      "name": "ui.panels.and.summary.test.tsx::import-or-collect-error::6",
+      "status": "FAILED"
+    },
+    {
+      "name": "ui.panels.and.summary.test.tsx::import-or-collect-error::7",
+      "status": "FAILED"
+    },
+    {
+      "name": "ui.panels.and.summary.test.tsx::import-or-collect-error::8",
+      "status": "FAILED"
+    },
+    {
+      "name": "ui.panels.and.summary.test.tsx::import-or-collect-error::9",
+      "status": "FAILED"
+    },
+    {
+      "name": "ui.panels.and.summary.test.tsx::import-or-collect-error::10",
+      "status": "FAILED"
+    }
+  ]
+}
