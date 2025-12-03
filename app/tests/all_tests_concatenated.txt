@@ -1,0 +1,1419 @@
+FILE: setup.ts
+--------------------------------------------------------------------------------
+import '@testing-library/jest-dom/vitest';
+
+class ResizeObserverMock {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+}
+
+globalThis.ResizeObserver = ResizeObserverMock;
+
+Object.defineProperty(window, 'matchMedia', {
+  writable: true,
+  value: (query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  }),
+});
+
+/** Minimal WebGL stubs so three.js can create a renderer in jsdom. */
+function stubGl(): Partial<WebGLRenderingContext> {
+  const tex = {} as WebGLTexture;
+  const buf = {} as WebGLBuffer;
+  const rb = {} as WebGLRenderbuffer;
+  const fb = {} as WebGLFramebuffer;
+  const sh = {} as WebGLShader;
+  const prog = {} as WebGLProgram;
+  const ua = {} as WebGLActiveInfo;
+  return {
+    canvas: document.createElement('canvas'),
+    drawingBufferWidth: 300,
+    drawingBufferHeight: 150,
+    getParameter: (p: number) => {
+      if (p === 7938) return 'WebGL 1.0';
+      return null;
+    },
+    getExtension: () => null,
+    getSupportedExtensions: () => [],
+    createTexture: () => tex,
+    bindTexture: () => {},
+    texImage2D: () => {},
+    texParameteri: () => {},
+    createBuffer: () => buf,
+    bindBuffer: () => {},
+    bufferData: () => {},
+    enable: () => {},
+    disable: () => {},
+    blendEquation: () => {},
+    blendFuncSeparate: () => {},
+    blendFunc: () => {},
+    depthFunc: () => {},
+    depthMask: () => {},
+    depthRange: () => {},
+    stencilMask: () => {},
+    stencilFunc: () => {},
+    stencilOp: () => {},
+    colorMask: () => {},
+    cullFace: () => {},
+    frontFace: () => {},
+    lineWidth: () => {},
+    polygonOffset: () => {},
+    scissor: () => {},
+    viewport: () => {},
+    clear: () => {},
+    clearColor: () => {},
+    clearDepth: () => {},
+    clearStencil: () => {},
+    createFramebuffer: () => fb,
+    bindFramebuffer: () => {},
+    framebufferTexture2D: () => {},
+    createRenderbuffer: () => rb,
+    bindRenderbuffer: () => {},
+    renderbufferStorage: () => {},
+    framebufferRenderbuffer: () => {},
+    createShader: () => sh,
+    shaderSource: () => {},
+    compileShader: () => {},
+    getShaderParameter: () => true,
+    getProgramParameter: () => true,
+    createProgram: () => prog,
+    attachShader: () => {},
+    linkProgram: () => {},
+    useProgram: () => {},
+    getAttribLocation: () => 0,
+    getUniformLocation: () => ({} as WebGLUniformLocation),
+    uniform1f: () => {},
+    uniform1i: () => {},
+    uniform2f: () => {},
+    uniform3f: () => {},
+    uniform4f: () => {},
+    uniformMatrix3fv: () => {},
+    uniformMatrix4fv: () => {},
+    vertexAttribPointer: () => {},
+    enableVertexAttribArray: () => {},
+    drawArrays: () => {},
+    drawElements: () => {},
+    pixelStorei: () => {},
+    activeTexture: () => {},
+    deleteTexture: () => {},
+    deleteBuffer: () => {},
+    deleteProgram: () => {},
+    deleteShader: () => {},
+    deleteFramebuffer: () => {},
+    deleteRenderbuffer: () => {},
+    isContextLost: () => false,
+    getShaderInfoLog: () => '',
+    getProgramInfoLog: () => '',
+    getError: () => 0,
+    readPixels: () => {},
+    checkFramebufferStatus: () => 36053,
+    getAttribLocationActive: () => 0,
+    getActiveAttrib: () => ua,
+    getActiveUniform: () => ua,
+  } as unknown as WebGLRenderingContext;
+}
+
+const origGetContext = HTMLCanvasElement.prototype.getContext;
+HTMLCanvasElement.prototype.getContext = function (
+  this: HTMLCanvasElement,
+  type: string,
+  ...rest: unknown[]
+) {
+  if (type === 'webgl' || type === 'experimental-webgl' || type === 'webgl2') {
+    return stubGl() as unknown as RenderingContext;
+  }
+  return origGetContext.apply(this, [type, ...rest] as never);
+};
+
+
+================================================================================
+
+FILE: suites/app.shell.test.tsx
+--------------------------------------------------------------------------------
+/**
+ * Requirement 44 — App composes provider + studio (behavioral smoke).
+ */
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import React from 'react';
+import { describe, expect, it } from 'vitest';
+
+describe('App', () => {
+  it('req-44: full app mounts and layer interactions work (ConfiguratorProvider present via App)', async () => {
+    const { default: App } = await import('@impl/App');
+    render(<App />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Add color' }));
+    await waitFor(() => {
+      expect(document.querySelector('input[type="color"]')).toBeTruthy();
+    });
+  });
+});
+
+
+================================================================================
+
+FILE: suites/checkout.test.ts
+--------------------------------------------------------------------------------
+/**
+ * Requirements 16–17
+ */
+import { describe, expect, it, vi } from 'vitest';
+
+describe('submitOrder', () => {
+  it('req-16: resolves after ~250ms with fixed orderId and payload totalUsd', async () => {
+    const { submitOrder } = await import('@impl/lib/checkout');
+    const { buildOrderPayload } = await import('@impl/context/ConfiguratorContext');
+    const payload = buildOrderPayload([]);
+    const t0 = performance.now();
+    const out = await submitOrder(payload);
+    const dt = performance.now() - t0;
+    expect(out.orderId).toBe('ORD-DEMO-001');
+    expect(out.totalUsd).toBe(payload.totalUsd);
+    expect(dt).toBeGreaterThanOrEqual(240);
+    expect(dt).toBeLessThan(4000);
+  });
+
+  it('req-17: does not call fetch while resolving', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
+      Promise.reject(new Error('fetch should not run')),
+    );
+    const { submitOrder } = await import('@impl/lib/checkout');
+    const { buildOrderPayload } = await import('@impl/context/ConfiguratorContext');
+    await submitOrder(buildOrderPayload([]));
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+  });
+});
+
+
+================================================================================
+
+FILE: suites/configurator.context.test.tsx
+--------------------------------------------------------------------------------
+/**
+ * Requirements 22–43, 25–27, 28, 29–32, 34–42, 43
+ */
+import { render, screen, waitFor, renderHook, act } from '@testing-library/react';
+import React, { useEffect } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  buildOrderPayload,
+  ConfiguratorProvider,
+  useConfigurator,
+} from '@impl/context/ConfiguratorContext';
+
+function HookWrapper({ children }: { children: React.ReactNode }) {
+  return <ConfiguratorProvider>{children}</ConfiguratorProvider>;
+}
+
+describe('ConfiguratorProvider / useConfigurator', () => {
+  it('req-22: initial layers array is empty', () => {
+    function Read() {
+      const { layers } = useConfigurator();
+      return <div data-testid="n">{layers.length}</div>;
+    }
+    render(
+      <ConfiguratorProvider>
+        <Read />
+      </ConfiguratorProvider>,
+    );
+    expect(screen.getByTestId('n').textContent).toBe('0');
+  });
+
+  it('req-23: useConfigurator throws outside provider', () => {
+    function Bad() {
+      useConfigurator();
+      return null;
+    }
+    expect(() => render(<Bad />)).toThrow();
+  });
+
+  it('req-24: hook exposes required API surface', () => {
+    const keys: string[] = [];
+    function Probe() {
+      const api = useConfigurator();
+      keys.push(...Object.keys(api).sort());
+      return null;
+    }
+    render(
+      <ConfiguratorProvider>
+        <Probe />
+      </ConfiguratorProvider>,
+    );
+    expect(keys).toEqual(
+      [
+        'addColorLayer',
+        'addImageLayerFromFile',
+        'addPatternLayer',
+        'addTextLayer',
+        'layers',
+        'removeLayer',
+        'reorderLayers',
+        'setLayerField',
+        'toggleLayerVisible',
+        'totalUsd',
+      ].sort(),
+    );
+  });
+
+  it('req-28: new layers use crypto.randomUUID for id', async () => {
+    const spy = vi.spyOn(crypto, 'randomUUID').mockReturnValue('uuid-test-1');
+    function Add() {
+      const { addColorLayer, layers } = useConfigurator();
+      useEffect(() => {
+        addColorLayer();
+      }, [addColorLayer]);
+      return <span data-testid="id">{layers[0]?.id ?? ''}</span>;
+    }
+    render(
+      <ConfiguratorProvider>
+        <Add />
+      </ConfiguratorProvider>,
+    );
+    await waitFor(() => expect(screen.getByTestId('id').textContent).toBe('uuid-test-1'));
+    spy.mockRestore();
+  });
+
+  it('req-29: addColorLayer default sole #ff0000', async () => {
+    let layers: unknown[] = [];
+    function Add() {
+      const h = useConfigurator();
+      useEffect(() => {
+        h.addColorLayer();
+        layers = h.layers;
+      }, []);
+      return null;
+    }
+    render(
+      <ConfiguratorProvider>
+        <Add />
+      </ConfiguratorProvider>,
+    );
+    await waitFor(() => expect(layers.length).toBe(1));
+    const l = layers[0] as { kind: string; regionId: string; hex: string; visible: boolean };
+    expect(l.kind).toBe('color');
+    expect(l.regionId).toBe('sole');
+    expect(l.hex.toLowerCase()).toBe('#ff0000');
+    expect(l.visible).toBe(true);
+  });
+
+  it('req-30: addPatternLayer default sole p1', async () => {
+    let layers: unknown[] = [];
+    function Add() {
+      const h = useConfigurator();
+      useEffect(() => {
+        h.addPatternLayer();
+        layers = h.layers;
+      }, []);
+      return null;
+    }
+    render(
+      <ConfiguratorProvider>
+        <Add />
+      </ConfiguratorProvider>,
+    );
+    await waitFor(() => expect(layers.length).toBe(1));
+    const l = layers[0] as { kind: string; patternId: string; regionId: string };
+    expect(l.kind).toBe('pattern');
+    expect(l.patternId).toBe('p1');
+    expect(l.regionId).toBe('sole');
+  });
+
+  it('req-31: addTextLayer default HELLO / 24 / center / 0 rotation', async () => {
+    let layers: unknown[] = [];
+    function Add() {
+      const h = useConfigurator();
+      useEffect(() => {
+        h.addTextLayer();
+        layers = h.layers;
+      }, []);
+      return null;
+    }
+    render(
+      <ConfiguratorProvider>
+        <Add />
+      </ConfiguratorProvider>,
+    );
+    await waitFor(() => expect(layers.length).toBe(1));
+    const l = layers[0] as {
+      kind: string;
+      content: string;
+      fontSizePx: number;
+      position: { u: number; v: number };
+      rotationDeg: number;
+      regionId: string;
+    };
+    expect(l.kind).toBe('text');
+    expect(l.content).toBe('HELLO');
+    expect(l.fontSizePx).toBe(24);
+    expect(l.position).toEqual({ u: 0.5, v: 0.5 });
+    expect(l.rotationDeg).toBe(0);
+    expect(l.regionId).toBe('sole');
+  });
+
+  it('req-34 req-35 req-36: addImageLayerFromFile sets label, sourceFileName, dataUrl prefixes', async () => {
+    const file = new File([Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10])], 'shot.png', {
+      type: 'image/png',
+    });
+    const { result } = renderHook(() => useConfigurator(), { wrapper: HookWrapper });
+    await act(async () => {
+      result.current.addImageLayerFromFile(file);
+    });
+    await waitFor(() => expect(result.current.layers.length).toBe(1));
+    const l = result.current.layers[0] as {
+      kind: string;
+      label: string;
+      sourceFileName: string;
+      dataUrl: string;
+    };
+    expect(l.kind).toBe('image');
+    expect(l.label).toBe('shot.png');
+    expect(l.sourceFileName).toBe('shot.png');
+    expect(l.dataUrl.startsWith('data:image/png;base64,')).toBe(true);
+
+    const jpegBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
+    const jf = new File([jpegBytes], 'a.jpg', { type: 'image/jpeg' });
+    await act(async () => {
+      result.current.addImageLayerFromFile(jf);
+    });
+    await waitFor(() => expect(result.current.layers.length).toBe(2));
+    const l2 = result.current.layers[1] as { dataUrl: string };
+    expect(l2.dataUrl.startsWith('data:image/jpeg;base64,')).toBe(true);
+  });
+});
+
+describe('buildOrderPayload', () => {
+  it('req-25 req-26 req-27: visible only, totalUsd from full list, USD, image keeps sourceFileName', async () => {
+    const { calculateTotalUsd } = await import('@impl/config/pricing');
+    const layers = [
+      {
+        id: 'a',
+        kind: 'pattern' as const,
+        regionId: 'sole' as const,
+        visible: true,
+        label: 'p',
+        patternId: 'p1' as const,
+      },
+      {
+        id: 'b',
+        kind: 'image' as const,
+        regionId: 'upper' as const,
+        visible: false,
+        label: 'hidden',
+        sourceFileName: 'x.png',
+        dataUrl: 'data:image/png;base64,',
+      },
+      {
+        id: 'c',
+        kind: 'image' as const,
+        regionId: 'accent' as const,
+        visible: true,
+        label: 'shown',
+        sourceFileName: 'y.png',
+        dataUrl: 'data:image/png;base64,xx',
+      },
+    ];
+    const payload = buildOrderPayload(layers as never);
+    expect(payload.currency).toBe('USD');
+    expect(payload.layers.length).toBe(2);
+    expect(payload.totalUsd).toBe(calculateTotalUsd(layers));
+    const img = payload.layers.find((x: { kind: string }) => x.kind === 'image') as {
+      sourceFileName: string;
+    };
+    expect(img.sourceFileName).toBe('y.png');
+  });
+});
+
+describe('setLayerField / removeLayer / reorder / toggle / totalUsd', () => {
+  it('req-37 req-38 req-39: patch applies; sourceFileName stripped; label changes on image', async () => {
+    const file = new File([Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10])], 'orig.png', {
+      type: 'image/png',
+    });
+    const { result } = renderHook(() => useConfigurator(), { wrapper: HookWrapper });
+    await act(async () => {
+      result.current.addImageLayerFromFile(file);
+    });
+    await waitFor(() => expect(result.current.layers.length).toBe(1));
+    const id = (result.current.layers[0] as { id: string }).id;
+    await act(async () => {
+      result.current.setLayerField(id, {
+        label: 'new-label',
+        sourceFileName: 'hijack.png',
+      } as never);
+    });
+    const layer = result.current.layers[0] as {
+      label: string;
+      sourceFileName: string;
+    };
+    expect(layer.label).toBe('new-label');
+    expect(layer.sourceFileName).toBe('orig.png');
+  });
+
+  it('req-40: removeLayer drops layer', async () => {
+    const { result } = renderHook(() => useConfigurator(), { wrapper: HookWrapper });
+    await act(async () => {
+      result.current.addColorLayer();
+    });
+    const id = (result.current.layers[0] as { id: string }).id;
+    await act(async () => {
+      result.current.removeLayer(id);
+    });
+    expect(result.current.layers.length).toBe(0);
+  });
+
+  it('req-41: reorderLayers changes order only', async () => {
+    const { result } = renderHook(() => useConfigurator(), { wrapper: HookWrapper });
+    await act(async () => {
+      result.current.addColorLayer();
+      result.current.addPatternLayer();
+    });
+    const [a, b] = result.current.layers as { id: string }[];
+    await act(async () => {
+      result.current.reorderLayers(b.id, a.id);
+    });
+    expect((result.current.layers as { id: string }[]).map((x) => x.id)).toEqual([b.id, a.id]);
+  });
+
+  it('req-42: toggleLayerVisible flips flag', async () => {
+    const { result } = renderHook(() => useConfigurator(), { wrapper: HookWrapper });
+    await act(async () => {
+      result.current.addColorLayer();
+    });
+    const id = (result.current.layers[0] as { id: string }).id;
+    expect((result.current.layers[0] as { visible: boolean }).visible).toBe(true);
+    await act(async () => {
+      result.current.toggleLayerVisible(id);
+    });
+    expect((result.current.layers[0] as { visible: boolean }).visible).toBe(false);
+  });
+
+  it('req-43: totalUsd tracks calculateTotalUsd', async () => {
+    const { calculateTotalUsd } = await import('@impl/config/pricing');
+    const { result } = renderHook(() => useConfigurator(), { wrapper: HookWrapper });
+    await act(async () => {
+      result.current.addPatternLayer();
+    });
+    expect(result.current.totalUsd).toBe(calculateTotalUsd(result.current.layers as never));
+  });
+});
+
+describe('text layer constraints (req-32 req-33)', () => {
+  it('req-32: trimmed-empty text content is not accepted on existing text layer', async () => {
+    const { result } = renderHook(() => useConfigurator(), { wrapper: HookWrapper });
+    await act(async () => {
+      result.current.addTextLayer();
+    });
+    const id = (result.current.layers[0] as { id: string }).id;
+    await act(async () => {
+      result.current.setLayerField(id, { content: '   ' } as never);
+    });
+    const content = (result.current.layers[0] as { content: string }).content;
+    expect(content.trim().length).toBeGreaterThan(0);
+  });
+
+  it('req-33: fontSizePx stays within 12–96 after extreme setLayerField', async () => {
+    const { result } = renderHook(() => useConfigurator(), { wrapper: HookWrapper });
+    await act(async () => {
+      result.current.addTextLayer();
+    });
+    const id = (result.current.layers[0] as { id: string }).id;
+    await act(async () => {
+      result.current.setLayerField(id, { fontSizePx: 500 } as never);
+    });
+    const fs = (result.current.layers[0] as { fontSizePx: number }).fontSizePx;
+    expect(fs).toBeGreaterThanOrEqual(12);
+    expect(fs).toBeLessThanOrEqual(96);
+  });
+});
+
+
+================================================================================
+
+FILE: suites/contract.config.test.ts
+--------------------------------------------------------------------------------
+/**
+ * Requirements 1–9, 98 — toolchain artifacts and static fixtures (parsed as structured data, not source grep).
+ */
+import { describe, expect, it } from 'vitest';
+import { implPath, readImplJson, readImplUtf8, implStat } from '../helpers/implRoot';
+
+describe('contract: tsconfig strict', () => {
+  it('req-01: compilerOptions.strict is true', () => {
+    const ts = readImplJson('tsconfig.json') as { compilerOptions?: { strict?: boolean } };
+    expect(ts.compilerOptions?.strict).toBe(true);
+  });
+});
+
+describe('contract: package.json dependencies', () => {
+  const expectedDeps = [
+    'react',
+    'react-dom',
+    'three',
+    '@react-three/fiber',
+    '@react-three/drei',
+    '@dnd-kit/core',
+    '@dnd-kit/sortable',
+    '@dnd-kit/utilities',
+  ] as const;
+
+  it('req-02: dependencies contains exactly the eight runtime packages', () => {
+    const pkg = readImplJson('package.json') as { dependencies?: Record<string, string> };
+    const deps = pkg.dependencies ?? {};
+    const keys = Object.keys(deps).sort();
+    expect(keys).toEqual([...expectedDeps].sort());
+  });
+
+  it('req-03: react and react-dom resolve to React 18-compatible semver range', async () => {
+    const { minVersion, satisfies } = await import('semver');
+    const pkg = readImplJson('package.json') as { dependencies?: Record<string, string> };
+    const r = minVersion(pkg.dependencies?.react ?? '0.0.0');
+    const rd = minVersion(pkg.dependencies?.['react-dom'] ?? '0.0.0');
+    expect(r).not.toBeNull();
+    expect(rd).not.toBeNull();
+    expect(satisfies(r!.version, '^18.0.0')).toBe(true);
+    expect(satisfies(rd!.version, '^18.0.0')).toBe(true);
+  });
+});
+
+describe('contract: package.json devDependencies', () => {
+  const expectedDev = [
+    'vite',
+    'typescript',
+    '@vitejs/plugin-react',
+    '@types/react',
+    '@types/react-dom',
+    '@types/three',
+  ] as const;
+
+  it('req-04: devDependencies contains exactly the six toolchain packages', () => {
+    const pkg = readImplJson('package.json') as { devDependencies?: Record<string, string> };
+    const d = pkg.devDependencies ?? {};
+    expect(Object.keys(d).sort()).toEqual([...expectedDev].sort());
+  });
+
+  it('req-05: vite range resolves to major 5', async () => {
+    const { minVersion } = await import('semver');
+    const pkg = readImplJson('package.json') as { devDependencies?: Record<string, string> };
+    const v = minVersion(pkg.devDependencies?.vite ?? '0.0.0');
+    expect(v?.major).toBe(5);
+  });
+
+  it('req-06: typescript range resolves to major 5', async () => {
+    const { minVersion } = await import('semver');
+    const pkg = readImplJson('package.json') as { devDependencies?: Record<string, string> };
+    const v = minVersion(pkg.devDependencies?.typescript ?? '0.0.0');
+    expect(v?.major).toBe(5);
+  });
+});
+
+describe('contract: index.html', () => {
+  it('req-07: contains root div', () => {
+    const html = readImplUtf8('index.html');
+    expect(html).toMatch(/<div\s+id="root"\s*><\/div>/);
+  });
+
+  it('req-08: contains Vite main script', () => {
+    const html = readImplUtf8('index.html');
+    expect(html).toMatch(/<script\s+type="module"\s+src="\/src\/main\.tsx">\s*<\/script>/);
+  });
+
+  it('req-09: contains Inter @font-face with local woff2', () => {
+    const html = readImplUtf8('index.html');
+    expect(html).toContain('<style>');
+    expect(html).toMatch(/@font-face/);
+    expect(html).toMatch(/font-family:\s*Inter/);
+    expect(html).toContain('url("/fonts/Inter-Regular.woff2")');
+    expect(html).toContain('format("woff2")');
+  });
+});
+
+describe('contract: public fixtures', () => {
+  it('req-98: pattern PNGs and Inter WOFF2 exist as non-empty files', () => {
+    for (const rel of [
+      'public/patterns/p1.png',
+      'public/patterns/p2.png',
+      'public/patterns/p3.png',
+      'public/fonts/Inter-Regular.woff2',
+    ]) {
+      const st = implStat(rel);
+      expect(st.isFile()).toBe(true);
+      expect(st.size).toBeGreaterThan(100);
+    }
+    expect(implPath('public/patterns/p1.png')).toBeTruthy();
+  });
+});
+
+
+================================================================================
+
+FILE: suites/contract.main.test.ts
+--------------------------------------------------------------------------------
+/**
+ * Requirement 45 — bootstrap entry artifact (same class as index.html contract reads).
+ */
+import { describe, expect, it } from 'vitest';
+import { readImplUtf8 } from '../helpers/implRoot';
+
+describe('contract: src/main.tsx bootstrap', () => {
+  it('req-45: createRoot on #root and StrictMode around App', () => {
+    const src = readImplUtf8('src/main.tsx');
+    expect(src).toMatch(/createRoot\s*\(/);
+    expect(src).toMatch(/['"]#root['"]/);
+    expect(src).toMatch(/<StrictMode>/);
+    expect(src).toMatch(/<\/StrictMode>/);
+    expect(src).toMatch(/<App\s*\/?>/);
+  });
+});
+
+
+================================================================================
+
+FILE: suites/exports.import.test.ts
+--------------------------------------------------------------------------------
+/**
+ * Requirement 99 — every Expected Interface module path resolves at runtime (absolute dynamic import).
+ */
+import { pathToFileURL } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { implPath } from '../helpers/implRoot';
+
+/** Paths under IMPLEMENTATION_ROOT matching the prompt Expected Interface. */
+const interfaceModulePaths = [
+  'src/config/pricing.ts',
+  'src/types/configurator.ts',
+  'src/lib/checkout.ts',
+  'src/lib/screenshot.ts',
+  'src/context/ConfiguratorContext.tsx',
+  'src/components/ProductScene.tsx',
+  'src/components/ConfiguratorCanvas.tsx',
+  'src/components/LayerPanel.tsx',
+  'src/components/OrderSummaryPanel.tsx',
+  'src/components/ShareButton.tsx',
+  'src/components/ConfiguratorCanvasOverlay.tsx',
+  'src/components/StudioLayout.tsx',
+  'src/App.tsx',
+] as const;
+
+describe('exports: expected interface modules resolve', () => {
+  for (const rel of interfaceModulePaths) {
+    it(`req-99: import ${rel}`, async () => {
+      const url = pathToFileURL(implPath(rel)).href;
+      const mod = await import(url);
+      expect(mod).toBeTruthy();
+    });
+  }
+});
+
+
+================================================================================
+
+FILE: suites/network.sentinel.test.ts
+--------------------------------------------------------------------------------
+/**
+ * Requirements 96–97 — runtime API surfaces stay unused after mount (functional spies).
+ */
+import { render, waitFor } from '@testing-library/react';
+import React from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+describe('network sentinels during App mount', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('req-96 req-97: no fetch, XHR, WebSocket, EventSource, sendBeacon, RTCPeerConnection during lifecycle', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('fetch blocked'));
+    const xhrSpy = vi.spyOn(XMLHttpRequest.prototype, 'open').mockImplementation(() => {});
+    const wsSpy =
+      typeof WebSocket !== 'undefined'
+        ? vi.spyOn(globalThis, 'WebSocket').mockImplementation(() => {
+            throw new Error('ws blocked');
+          })
+        : null;
+    const esSpy =
+      typeof EventSource !== 'undefined'
+        ? vi.spyOn(globalThis, 'EventSource').mockImplementation(() => {
+            throw new Error('es blocked');
+          })
+        : null;
+    const beaconSpy = vi.spyOn(navigator, 'sendBeacon').mockReturnValue(false);
+    const rtcSpy =
+      typeof RTCPeerConnection !== 'undefined'
+        ? vi.spyOn(globalThis, 'RTCPeerConnection').mockImplementation(() => {
+            throw new Error('rtc blocked');
+          })
+        : null;
+
+    const { default: App } = await import('@impl/App');
+    render(React.createElement(App));
+    await waitFor(() => expect(document.querySelector('canvas')).toBeTruthy(), { timeout: 15_000 });
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(xhrSpy).not.toHaveBeenCalled();
+    if (wsSpy) expect(wsSpy).not.toHaveBeenCalled();
+    if (esSpy) expect(esSpy).not.toHaveBeenCalled();
+    expect(beaconSpy).not.toHaveBeenCalled();
+    if (rtcSpy) expect(rtcSpy).not.toHaveBeenCalled();
+  });
+});
+
+
+================================================================================
+
+FILE: suites/pricing.test.ts
+--------------------------------------------------------------------------------
+/**
+ * Requirements 10–13, 43 (partial via hook re-export), 87 (formatting observable in UI tests).
+ */
+import { describe, expect, it } from 'vitest';
+
+describe('pricing exports and calculateTotalUsd', () => {
+  it('req-10: BASE_PRICE_USD is 129.99', async () => {
+    const { BASE_PRICE_USD } = await import('@impl/config/pricing');
+    expect(BASE_PRICE_USD).toBe(129.99);
+  });
+
+  it('req-11: SURCHARGE_USD exact map', async () => {
+    const { SURCHARGE_USD } = await import('@impl/config/pricing');
+    expect(SURCHARGE_USD).toEqual({ pattern: 4.5, image: 9, text: 6 });
+  });
+
+  it('req-12: surcharges apply only to visible pattern, image, text; color adds 0', async () => {
+    const { calculateTotalUsd, BASE_PRICE_USD, SURCHARGE_USD } = await import('@impl/config/pricing');
+    const layers = [
+      { kind: 'color' as const, visible: true },
+      { kind: 'pattern' as const, visible: true },
+      { kind: 'image' as const, visible: true },
+      { kind: 'text' as const, visible: true },
+      { kind: 'pattern' as const, visible: false },
+    ];
+    const expected =
+      BASE_PRICE_USD +
+      SURCHARGE_USD.pattern +
+      SURCHARGE_USD.image +
+      SURCHARGE_USD.text;
+    expect(calculateTotalUsd(layers)).toBeCloseTo(expected, 5);
+  });
+
+  it('req-13: only base price when no visible surcharge layers', async () => {
+    const { calculateTotalUsd, BASE_PRICE_USD } = await import('@impl/config/pricing');
+    expect(
+      calculateTotalUsd([
+        { kind: 'color', visible: true },
+        { kind: 'pattern', visible: false },
+      ]),
+    ).toBe(BASE_PRICE_USD);
+  });
+});
+
+
+================================================================================
+
+FILE: suites/project.build.test.ts
+--------------------------------------------------------------------------------
+/**
+ * Requirement 100 — implementation installs and production build succeeds.
+ */
+import { execSync } from 'node:child_process';
+import { describe, expect, it } from 'vitest';
+import { getImplRoot, readImplJson } from '../helpers/implRoot';
+
+describe('project bootstrap (req-100)', () => {
+  it(
+    'npm install and vite build complete without error',
+    { timeout: 240_000 },
+    () => {
+      const root = getImplRoot();
+      expect(() => readImplJson('package.json')).not.toThrow();
+      execSync('npm install --no-audit --no-fund --ignore-scripts', {
+        cwd: root,
+        stdio: 'pipe',
+        env: { ...process.env, CI: '1' },
+      });
+      execSync('npx vite build', {
+        cwd: root,
+        stdio: 'pipe',
+        env: { ...process.env, CI: '1' },
+      });
+      expect(true).toBe(true);
+    },
+  );
+});
+
+
+================================================================================
+
+FILE: suites/scene.and.canvas.test.tsx
+--------------------------------------------------------------------------------
+/**
+ * Requirements 48–52, 56–57, 58–66, 73–76 (scene graph via react-test-renderer where possible),
+ * 66 context menu on canvas.
+ */
+import { Canvas } from '@react-three/fiber';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import React from 'react';
+import TestRenderer, { act } from 'react-test-renderer';
+import { describe, expect, it, vi } from 'vitest';
+import { ConfiguratorCanvas } from '@impl/components/ConfiguratorCanvas';
+import { ProductScene } from '@impl/components/ProductScene';
+import { ShareButton } from '@impl/components/ShareButton';
+import * as THREE from 'three';
+
+function collectInstances(
+  node: TestRenderer.ReactTestInstance,
+  out: TestRenderer.ReactTestInstance[],
+): void {
+  out.push(node);
+  for (const ch of node.children) {
+    if (typeof ch === 'object' && ch !== null) {
+      collectInstances(ch as TestRenderer.ReactTestInstance, out);
+    }
+  }
+}
+
+function meshDescendants(mesh: TestRenderer.ReactTestInstance): TestRenderer.ReactTestInstance[] {
+  const acc: TestRenderer.ReactTestInstance[] = [];
+  collectInstances(mesh, acc);
+  return acc;
+}
+
+describe('ConfiguratorCanvas', () => {
+  const slot = (
+    <group name="inside-marker">
+      <ambientLight intensity={0} />
+    </group>
+  );
+
+  it('req-52: wrapper exposes Product 3D view aria-label', () => {
+    render(<ConfiguratorCanvas layers={[]} insideCanvas={slot} />);
+    const el = document.querySelector('[aria-label="Product 3D view"]');
+    expect(el).toBeTruthy();
+  });
+
+  it('req-49: Canvas receives gl with preserveDrawingBuffer true', async () => {
+    let tree!: TestRenderer.ReactTestRenderer;
+    await act(() => {
+      tree = TestRenderer.create(<ConfiguratorCanvas layers={[]} insideCanvas={slot} />);
+    });
+    const flat: TestRenderer.ReactTestInstance[] = [];
+    collectInstances(tree.root, flat);
+    const canvasInst = flat.find(
+      (n) =>
+        (n.props as { gl?: { preserveDrawingBuffer?: boolean } })?.gl?.preserveDrawingBuffer === true,
+    );
+    expect(canvasInst).toBeTruthy();
+    const gl = (canvasInst!.props as { gl?: { preserveDrawingBuffer?: boolean } }).gl;
+    expect(gl?.preserveDrawingBuffer).toBe(true);
+    tree.unmount();
+  });
+
+  it('req-50 req-51: first Canvas child is ProductScene; second is insideCanvas slot', async () => {
+    const marker = (
+      <group name="inside-marker">
+        <ambientLight intensity={0} />
+      </group>
+    );
+    let tree!: TestRenderer.ReactTestRenderer;
+    await act(() => {
+      tree = TestRenderer.create(<ConfiguratorCanvas layers={[]} insideCanvas={marker} />);
+    });
+    const flat: TestRenderer.ReactTestInstance[] = [];
+    collectInstances(tree.root, flat);
+    const canvasInst = flat.find(
+      (n) =>
+        (n.props as { gl?: { preserveDrawingBuffer?: boolean } })?.gl?.preserveDrawingBuffer === true,
+    );
+    expect(canvasInst).toBeTruthy();
+    const ch = canvasInst!.children as TestRenderer.ReactTestInstance[];
+    expect(ch.length).toBeGreaterThanOrEqual(2);
+    const first = ch[0];
+    const second = ch[1];
+    expect(first.type === ProductScene).toBe(true);
+    expect((second.props as { name?: string }).name).toBe('inside-marker');
+    tree.unmount();
+  });
+});
+
+describe('ProductScene structure', () => {
+  it('req-58 req-59 req-60 req-61 req-62 req-63 req-64 req-65: Bounds, three named meshes, box 1x1x1, materials, lights, OrbitControls', async () => {
+    let tree!: TestRenderer.ReactTestRenderer;
+    await act(() => {
+      tree = TestRenderer.create(
+        <Canvas>
+          <ProductScene layers={[]} />
+        </Canvas>,
+      );
+    });
+    const flat: TestRenderer.ReactTestInstance[] = [];
+    collectInstances(tree.root, flat);
+    const boundsLike = flat.some(
+      (n) =>
+        (n.props as { margin?: number; fit?: boolean; clip?: boolean })?.margin === 1.2 &&
+        (n.props as { fit?: boolean }).fit === true,
+    );
+    expect(boundsLike).toBe(true);
+
+    const meshes = flat.filter((n) => n.type === 'mesh');
+    expect(meshes).toHaveLength(3);
+    const meshNames = meshes.map((m) => (m.props as { name?: string }).name).sort();
+    expect(meshNames).toEqual(['accent', 'sole', 'upper']);
+
+    for (const m of meshes) {
+      expect((m.props as { userData?: { regionId?: string } }).userData?.regionId).toBe(
+        (m.props as { name?: string }).name,
+      );
+      const desc = meshDescendants(m);
+      const box = desc.find((n) => n.type === 'boxGeometry') as TestRenderer.ReactTestInstance;
+      expect(box).toBeTruthy();
+      expect((box.props as { args?: number[] }).args).toEqual([1, 1, 1]);
+      const mat = desc.find((n) => n.type === 'meshStandardMaterial') as TestRenderer.ReactTestInstance;
+      expect((mat.props as { metalness?: number }).metalness).toBe(0);
+      expect((mat.props as { roughness?: number }).roughness).toBe(0.8);
+      const col = (mat.props as { color?: string | number }).color as string | number | undefined;
+      const hex =
+        typeof col === 'number'
+          ? `#${col.toString(16).padStart(6, '0')}`
+          : String(col ?? '').toLowerCase();
+      expect(hex.includes('cccccc') || col === 0xcccccc || col === 13421772).toBe(true);
+    }
+
+    const dir = flat.find((n) => n.type === 'directionalLight');
+    expect(dir).toBeTruthy();
+    expect((dir!.props as { position?: number[] }).position).toEqual([5, 10, 7.5]);
+    expect((dir!.props as { intensity?: number }).intensity).toBe(1.1);
+    expect((dir!.props as { castShadow?: boolean }).castShadow).toBe(true);
+
+    const amb = flat.find((n) => n.type === 'ambientLight');
+    expect((amb!.props as { intensity?: number }).intensity).toBe(0.35);
+
+    const oc = flat.find(
+      (n) =>
+        (n.type as { name?: string })?.name === 'OrbitControls' ||
+        String((n.type as { displayName?: string })?.displayName).includes('OrbitControls'),
+    );
+    expect(oc).toBeTruthy();
+    const op = oc!.props as Record<string, unknown>;
+    expect(op.enableDamping).toBe(true);
+    expect(op.dampingFactor).toBe(0.08);
+    expect(op.minDistance).toBe(2);
+    expect(op.maxDistance).toBe(12);
+    expect(op.maxPolarAngle).toBe(Math.PI * 0.95);
+    expect(op.target).toEqual([0, 0.4, 0]);
+
+    tree.unmount();
+  });
+
+  it('req-73 req-74 req-75 req-76: text layer produces Decal child with placement props', async () => {
+    const textLayer = {
+      id: 't1',
+      kind: 'text' as const,
+      regionId: 'sole' as const,
+      visible: true,
+      label: 'x',
+      content: 'Hi',
+      fontSizePx: 24,
+      position: { u: 0.25, v: 0.75 },
+      rotationDeg: 45,
+    };
+    let tree!: TestRenderer.ReactTestRenderer;
+    await act(() => {
+      tree = TestRenderer.create(
+        <Canvas>
+          <ProductScene layers={[textLayer] as never} />
+        </Canvas>,
+      );
+    });
+    const flat: TestRenderer.ReactTestInstance[] = [];
+    collectInstances(tree.root, flat);
+    const soleMesh = flat.find((m) => m.type === 'mesh' && (m.props as { name?: string }).name === 'sole');
+    expect(soleMesh).toBeTruthy();
+    const soleFlat = meshDescendants(soleMesh!);
+    const decalInst = soleFlat.find(
+      (n) =>
+        (n.type as { name?: string })?.name === 'Decal' ||
+        String((n.type as { displayName?: string })?.displayName).includes('Decal'),
+    );
+    expect(decalInst).toBeTruthy();
+    const dp = decalInst!.props as {
+      position?: number[];
+      scale?: number | number[] | THREE.Vector3;
+    };
+    expect(dp.position).toEqual([0.25 - 0.5, 0.75 - 0.5, 0.501]);
+    const sc = (24 / 24) * 0.35;
+    const s = dp.scale;
+    if (Array.isArray(s)) {
+      expect(s[0]).toBeCloseTo(sc);
+      expect(s[1]).toBeCloseTo(sc);
+      expect(s[2]).toBeCloseTo(sc);
+    } else if (s && typeof s === 'object' && 'x' in s) {
+      expect((s as THREE.Vector3).x).toBeCloseTo(sc);
+      expect((s as THREE.Vector3).y).toBeCloseTo(sc);
+      expect((s as THREE.Vector3).z).toBeCloseTo(sc);
+    } else if (typeof s === 'number') {
+      expect(s).toBeCloseTo(sc);
+    }
+    tree.unmount();
+  });
+});
+
+describe('ShareButton', () => {
+  it('req-56 req-57: button Share image triggers downloadConfiguratorPng', async () => {
+    const shot = await import('@impl/lib/screenshot');
+    const spy = vi.spyOn(shot, 'downloadConfiguratorPng').mockImplementation(() => {});
+    const gl = new THREE.WebGLRenderer();
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera();
+    render(<ShareButton gl={gl} scene={scene} camera={camera} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Share image' }));
+    expect(spy).toHaveBeenCalledWith(gl, scene, camera);
+    spy.mockRestore();
+    gl.dispose();
+  });
+});
+
+describe('App canvas context menu (req-66)', () => {
+  it('suppresses context menu on WebGL canvas for orbit', async () => {
+    const { default: App } = await import('@impl/App');
+    render(<App />);
+    const canvas = document.querySelector('canvas');
+    expect(canvas).toBeTruthy();
+    const ev = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+    const allowed = canvas!.dispatchEvent(ev);
+    expect(allowed).toBe(false);
+  });
+});
+
+
+================================================================================
+
+FILE: suites/screenshot.test.ts
+--------------------------------------------------------------------------------
+/**
+ * Requirements 18–21
+ */
+import * as THREE from 'three';
+import { describe, expect, it, vi } from 'vitest';
+
+describe('downloadConfiguratorPng', () => {
+  it('req-18 req-19 req-20 req-21: render, toDataURL png, download filename, preserveDrawingBuffer untouched', async () => {
+    const { downloadConfiguratorPng } = await import('@impl/lib/screenshot');
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera();
+    const gl = new THREE.WebGLRenderer({ preserveDrawingBuffer: true });
+    const renderSpy = vi.spyOn(gl, 'render');
+    const dataUrl = 'data:image/png;base64,AAA';
+    const toDataSpy = vi.spyOn(gl.domElement, 'toDataURL').mockReturnValue(dataUrl);
+
+    const origCreate = document.createElement.bind(document);
+    const clickSpy = vi.fn();
+    const anchor = origCreate('a') as HTMLAnchorElement;
+    anchor.click = clickSpy;
+    const createSpy = vi
+      .spyOn(document, 'createElement')
+      .mockImplementation((tag: string) => (tag === 'a' ? anchor : origCreate(tag)));
+
+    const pdbBefore = gl.getContextAttributes()?.preserveDrawingBuffer;
+
+    downloadConfiguratorPng(gl, scene, camera);
+
+    expect(renderSpy).toHaveBeenCalledWith(scene, camera);
+    expect(toDataSpy).toHaveBeenCalledWith('image/png');
+    expect(anchor.download).toBe('configuration.png');
+    expect(anchor.href).toBe(dataUrl);
+    expect(clickSpy).toHaveBeenCalled();
+    expect(gl.getContextAttributes()?.preserveDrawingBuffer).toBe(pdbBefore);
+
+    createSpy.mockRestore();
+    toDataSpy.mockRestore();
+    renderSpy.mockRestore();
+    gl.dispose();
+  });
+});
+
+
+================================================================================
+
+FILE: suites/types.contract.test.ts
+--------------------------------------------------------------------------------
+/**
+ * Requirements 14–15 — runtime shape checks against exported types (structural, not keyword grep).
+ * Side-effect import forces Vitest to resolve and load the implementation module; missing file fails the suite.
+ */
+import '@impl/types/configurator';
+import type { CustomizationLayer, OrderPayload } from '@impl/types/configurator';
+import { describe, expect, it } from 'vitest';
+
+function assertColor(l: Extract<CustomizationLayer, { kind: 'color' }>): void {
+  expect(l.hex).toMatch(/^#[0-9a-fA-F]{6}$/);
+}
+
+function assertImage(l: Extract<CustomizationLayer, { kind: 'image' }>): void {
+  expect(typeof l.dataUrl).toBe('string');
+  expect(typeof l.sourceFileName).toBe('string');
+}
+
+describe('CustomizationLayer discriminated union (req-14)', () => {
+  it('accepts color, pattern, image, text shapes with required fields', () => {
+    const color: CustomizationLayer = {
+      id: '1',
+      kind: 'color',
+      regionId: 'sole',
+      visible: true,
+      label: 'c',
+      hex: '#ff0000',
+    };
+    assertColor(color as Extract<CustomizationLayer, { kind: 'color' }>);
+
+    const pattern: CustomizationLayer = {
+      id: '2',
+      kind: 'pattern',
+      regionId: 'upper',
+      visible: true,
+      label: 'p',
+      patternId: 'p1',
+    };
+    expect(pattern.patternId).toBe('p1');
+
+    const image: CustomizationLayer = {
+      id: '3',
+      kind: 'image',
+      regionId: 'accent',
+      visible: true,
+      label: 'i',
+      dataUrl: 'data:image/png;base64,',
+      sourceFileName: 'x.png',
+    };
+    assertImage(image);
+
+    const text: CustomizationLayer = {
+      id: '4',
+      kind: 'text',
+      regionId: 'sole',
+      visible: true,
+      label: 't',
+      content: 'Hi',
+      fontSizePx: 24,
+      position: { u: 0.5, v: 0.5 },
+      rotationDeg: 0,
+    };
+    expect(text.fontSizePx).toBe(24);
+  });
+});
+
+describe('OrderPayload (req-15)', () => {
+  it('has layers, totalUsd, currency USD', () => {
+    const p: OrderPayload = {
+      layers: [],
+      totalUsd: 129.99,
+      currency: 'USD',
+    };
+    expect(p.currency).toBe('USD');
+    expect(Array.isArray(p.layers)).toBe(true);
+    expect(typeof p.totalUsd).toBe('number');
+  });
+});
+
+
+================================================================================
+
+FILE: suites/ui.panels.and.summary.test.tsx
+--------------------------------------------------------------------------------
+/**
+ * Requirements 46–47, 78–95, 87; overlay wiring 53–55 via integration.
+ */
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import React from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { ConfiguratorProvider } from '@impl/context/ConfiguratorContext';
+import { StudioLayout } from '@impl/components/StudioLayout';
+
+describe('StudioLayout composition (req-46 req-47)', () => {
+  it('renders canvas region, layer controls, and order summary affordances', () => {
+    render(
+      <ConfiguratorProvider>
+        <StudioLayout />
+      </ConfiguratorProvider>,
+    );
+    expect(document.querySelector('[aria-label="Product 3D view"]')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add color' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Place order' })).toBeTruthy();
+  });
+});
+
+describe('LayerPanel (req-78–req-86)', () => {
+  it('req-81: exposes add controls with mandated labels', () => {
+    render(
+      <ConfiguratorProvider>
+        <StudioLayout />
+      </ConfiguratorProvider>,
+    );
+    expect(screen.getByRole('button', { name: 'Add color' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add pattern' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add image' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add text' })).toBeTruthy();
+  });
+
+  it('req-82: Add image uses hidden file input with png and jpeg accept', async () => {
+    const { container } = render(
+      <ConfiguratorProvider>
+        <StudioLayout />
+      </ConfiguratorProvider>,
+    );
+    const hidden = container.querySelector('input[type="file"][accept="image/png,image/jpeg"]');
+    expect(hidden).toBeTruthy();
+    const hi = hidden as HTMLInputElement;
+    expect(hi.tabIndex).toBeLessThanOrEqual(0);
+  });
+
+  it('req-78 req-79: rows show label, visibility toggle, delete after adding a color layer', async () => {
+    const user = userEvent.setup();
+    render(
+      <ConfiguratorProvider>
+        <StudioLayout />
+      </ConfiguratorProvider>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Add color' }));
+    const colorInputs = document.querySelectorAll('input[type="color"]');
+    expect(colorInputs.length).toBeGreaterThan(0);
+    const toggles = screen.getAllByRole('checkbox');
+    expect(toggles.length).toBeGreaterThan(0);
+    const deletes = screen.getAllByRole('button', { name: /delete|remove/i });
+    expect(deletes.length).toBeGreaterThan(0);
+  });
+
+  it('req-83 req-84: pattern row exposes select with p1–p3', async () => {
+    const user = userEvent.setup();
+    render(
+      <ConfiguratorProvider>
+        <StudioLayout />
+      </ConfiguratorProvider>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Add pattern' }));
+    const sel = document.querySelector('select');
+    expect(sel).toBeTruthy();
+    const opts = [...(sel as HTMLSelectElement).options].map((o) => o.value);
+    expect(opts).toEqual(expect.arrayContaining(['p1', 'p2', 'p3']));
+  });
+
+  it('req-85 req-86: image row shows sourceFileName; text row exposes textarea and numeric/range inputs', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <ConfiguratorProvider>
+        <StudioLayout />
+      </ConfiguratorProvider>,
+    );
+    const png = new File([Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10])], 'upload-name.png', {
+      type: 'image/png',
+    });
+    const input = container.querySelector(
+      'input[type="file"][accept="image/png,image/jpeg"]',
+    ) as HTMLInputElement;
+    expect(input).toBeTruthy();
+    await user.upload(input, png);
+    expect(await screen.findByText('upload-name.png')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Add text' }));
+    expect(document.querySelector('textarea')).toBeTruthy();
+    const ranges = document.querySelectorAll('input[type="range"]');
+    expect(ranges.length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('pricing display (req-87)', () => {
+  it('shows USD currency with two fraction digits', async () => {
+    const user = userEvent.setup();
+    render(
+      <ConfiguratorProvider>
+        <StudioLayout />
+      </ConfiguratorProvider>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Add pattern' }));
+    const price = await screen.findByText(/\$129\.\d{2}/);
+    expect(price.textContent).toMatch(/^\$1[0-9]{2}\.\d{2}$/);
+  });
+});
+
+describe('OrderSummaryPanel (req-88–req-95)', () => {
+  it('req-88: submitOrder payload lists fewer layers after hiding one', async () => {
+    const user = userEvent.setup();
+    const shot = await import('@impl/lib/checkout');
+    const spy = vi.spyOn(shot, 'submitOrder');
+    render(
+      <ConfiguratorProvider>
+        <StudioLayout />
+      </ConfiguratorProvider>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Add color' }));
+    await user.click(screen.getByRole('button', { name: 'Add pattern' }));
+    await user.click(screen.getByRole('button', { name: 'Place order' }));
+    await waitFor(() => expect(spy).toHaveBeenCalled());
+    const firstCount = (spy.mock.calls[0][0] as { layers: unknown[] }).layers.length;
+    spy.mockClear();
+    await user.click(screen.getAllByRole('checkbox')[0]);
+    await user.click(screen.getByRole('button', { name: 'Place order' }));
+    await waitFor(() => expect(spy).toHaveBeenCalled());
+    const secondCount = (spy.mock.calls[0][0] as { layers: unknown[] }).layers.length;
+    expect(firstCount).toBe(2);
+    expect(secondCount).toBe(1);
+    spy.mockRestore();
+  });
+
+  it('req-88 req-89 req-90–req-93: visible rows, thumbnails, place order', async () => {
+    const user = userEvent.setup();
+    const shot = await import('@impl/lib/checkout');
+    const spy = vi.spyOn(shot, 'submitOrder');
+    render(
+      <ConfiguratorProvider>
+        <StudioLayout />
+      </ConfiguratorProvider>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Add color' }));
+    await user.click(screen.getByRole('button', { name: 'Add pattern' }));
+    await user.click(screen.getByRole('button', { name: 'Add text' }));
+
+    expect(document.querySelector('img[src="/patterns/p1.png"]')).toBeTruthy();
+    expect(document.querySelector('div[style*="rgb"]') ?? document.querySelector('[style*="background"]')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Place order' }));
+    expect(spy).toHaveBeenCalled();
+    const arg = spy.mock.calls[0][0] as { totalUsd: number; currency: string };
+    expect(arg.currency).toBe('USD');
+    const pending = spy.mock.results[0]?.value as Promise<{ orderId: string; totalUsd: number }>;
+    const res = await pending;
+    expect(res.orderId).toBe('ORD-DEMO-001');
+    expect(res.totalUsd).toBe(arg.totalUsd);
+    spy.mockRestore();
+  });
+});
+
+describe('Share integration (req-53–req-55 req-57)', () => {
+  it('clicking Share image invokes downloadConfiguratorPng with renderer state', async () => {
+    const user = userEvent.setup();
+    const dl = await import('@impl/lib/screenshot');
+    const spy = vi.spyOn(dl, 'downloadConfiguratorPng').mockImplementation(() => {});
+    render(
+      <ConfiguratorProvider>
+        <StudioLayout />
+      </ConfiguratorProvider>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Share image' }));
+    expect(spy).toHaveBeenCalled();
+    const args = spy.mock.calls[0];
+    expect(args[0]).toBeDefined();
+    expect(args[1]).toBeDefined();
+    expect(args[2]).toBeDefined();
+    spy.mockRestore();
+  });
+});
